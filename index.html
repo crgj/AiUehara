@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fbe6e1">
+  <title>上原亜衣 · Ai Uehara — 愛をこめて</title>
+  <link rel="icon" href="assets/ai.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="stage.css?v=02aa31105109">
+  <script defer src="gaussian/catalog.js?v=bcb172d97d8f"></script>
+  <script defer src="nocturne.js?v=0b2f5362a0fc"></script>
+  <script defer src="stage.js?v=de34e95d1a9b"></script>
+  <script defer src="stardust.js?v=aee10e6ff9a0"></script>
+  <script defer src="start.js?v=8da6dd273fc4"></script>
+  <script defer data-scene src="spore/engine.js?v=5e487783a9a1"></script>
+</head>
+<body>
+  <main>
+    <div class="light" aria-hidden="true"></div>
+    <div id="edition" aria-hidden="true">
+      <div class="cameo">
+        <svg viewBox="0 0 500 660" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="filigree" x1="0" y1="0" x2=".9" y2=".6">
+              <stop stop-color="#b87b53"/>
+              <stop offset=".29" stop-color="#fffdf3"/>
+              <stop offset=".53" stop-color="#c58c66"/>
+              <stop offset=".76" stop-color="#fff8e2"/>
+              <stop offset="1" stop-color="#ad7756" stop-opacity=".22"/>
+            </linearGradient>
+            <path id="glint" d="M0 -13 Q.8 -1.2 8 0 Q.8 1.2 0 13 Q-.8 1.2 -8 0 Q-.8 -1.2 0 -13Z"/>
+          </defs>
+          <g stroke="url(#filigree)">
+            <ellipse cx="250" cy="330" rx="233" ry="319" vector-effect="non-scaling-stroke"/>
+            <ellipse cx="250" cy="330" rx="227" ry="311" stroke-width=".6" vector-effect="non-scaling-stroke"/>
+          </g>
+          <g fill="#fff9e8" stroke="#c38a5b" stroke-width=".65">
+            <use href="#glint" x="67" y="133"/>
+            <use href="#glint" x="455" y="178"/>
+            <circle cx="443" cy="151" r="2.3"/>
+            <circle cx="46" cy="176" r="2"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <canvas id="field" tabindex="0" aria-busy="true" aria-label="粒子のハート"></canvas>
+    <section class="title">
+      <div class="dedication"><i></i><span>愛をこめて</span><i></i></div>
+      <h1 lang="en"><em>Ai</em> Uehara</h1>
+      <div class="folio" lang="en" hidden>Portrait <i></i> <span></span></div>
+      <h2 lang="en" hidden></h2>
+      <p>上原亜衣</p>
+      <div class="bio-line">
+        <span class="bio-facts"><time datetime="1992-11">1992年11月</time> · <span data-text="origin"></span></span>
+        <button id="open-profile" aria-haspopup="dialog" aria-controls="profile">
+          <span data-text="about"></span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M10 3v14"/></svg>
+        </button>
+      </div>
+      <button id="enter" disabled>
+        <svg viewBox="0 0 24 24"><use href="#heart-outline"/></svg>
+        <span data-text="view">大きく見る</span>
+        <svg class="arrow" viewBox="0 0 28 20"><path d="M1 10h25m-7-7 7 7-7 7"/></svg>
+      </button>
+    </section>
+    <div id="portraits" role="group" aria-label="ポートレートを選択" inert>
+      <button id="heart" aria-pressed="true" aria-label="ハートに戻る">
+        <svg viewBox="0 0 24 24"><path id="heart-outline" d="M12 20C10 17.7 2 13.3 2 8.3a5.3 5.3 0 0 1 10-2.45A5.3 5.3 0 0 1 22 8.3C22 13.3 14 17.7 12 20Z"/></svg>
+      </button>
+    </div>
+    <div id="notice" role="status" hidden></div>
+    <div id="gui-container" hidden></div>
+    <div class="startup" role="status">
+      <img src="assets/ai.svg" alt="" width="96">
+      <p id="status">愛をこめて</p>
+      <button id="retry" hidden data-text="retry">再読み込み</button>
+    </div>
+  </main>
+  <header>
+    <div class="signature"><img class="brand" src="assets/ai.svg" alt="Ai"><span data-text="name">上原亜衣</span></div>
+    <div class="tools">
+      <div class="languages" role="group" aria-label="言語">
+        <button lang="ja" aria-pressed="true">日本語</button><i>/</i><button lang="zh-CN" aria-pressed="false">中文</button>
+      </div>
+      <span class="rule"></span>
+      <button class="sound" aria-label="音楽" aria-pressed="false">
+        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="music-text"></span>
+      </button>
+      <span class="rule"></span>
+      <button id="fullscreen" aria-label="全画面">
+        <svg class="expand" viewBox="0 0 24 24"><path d="M3.5 9V4h5.2M15.3 4h5.2v5m0 6v5h-5.2M8.7 20H3.5v-5"/></svg>
+        <svg class="contract" viewBox="0 0 24 24"><path d="M8.5 4v5h-5m17 0h-5V4m0 16v-5h5m-17 0h5v5"/></svg>
+      </button>
+    </div>
+    <aside class="render-stats" aria-hidden="true" hidden>
+      <svg viewBox="0 0 56 22"><path/></svg>
+      <b id="stat-fps"></b><b id="stat-tris"></b><b id="stat-count"></b><small id="stat-kind"></small>
+    </aside>
+  </header>
+  <footer>
+    <div class="hints">
+      <svg viewBox="0 0 24 24"><path d="m5 9-3 3 3 3m14-6 3 3-3 3M2 12h20"/></svg>
+      <span id="rotate"></span><i></i><span class="desktop" data-text="click"></span><span class="touch" data-text="tap"></span>
+      <i></i><span class="desktop" data-text="zoom"></span><span class="touch" data-text="pinch"></span>
+    </div>
+    <nav aria-label="表示の操作" inert>
+      <div class="beauty">
+        <button class="round" id="beauty-toggle" aria-controls="beauty-panel" aria-expanded="false">
+          <svg viewBox="0 0 24 24"><path d="M10 3Q11 11 18 12Q11 13 10 21Q9 13 2 12Q9 11 10 3Z M18 2v6m-3-3h6m-2 11v5m-2.5-2.5h5"/></svg>
+        </button>
+        <div id="beauty-panel" hidden>
+          <label for="beauty" data-text="beauty"></label>
+          <output for="beauty">36%</output>
+          <input id="beauty" type="range" min="0" max="100" value="36">
+        </div>
+      </div>
+      <button class="round" id="pause-button" aria-label="一時停止" disabled>
+        <svg class="pause" viewBox="0 0 24 24"><path d="M8.6 5.7v12.6m6.8-12.6v12.6" stroke-width="2.3"/></svg>
+        <svg class="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z"/></svg>
+      </button>
+      <button class="round reset-view" aria-label="視点を戻す" disabled>
+        <svg viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1.8 7M4 4v6h6"/></svg>
+      </button>
+    </nav>
+  </footer>
+  <button class="round" id="exit" aria-label="元に戻る" hidden>
+    <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg>
+  </button>
+  <dialog id="profile" aria-labelledby="profile-name">
+    <button id="close-profile" class="round" autofocus>
+      <svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg>
+    </button>
+    <div class="dedication"><i></i><span data-text="about"></span><i></i></div>
+    <h2 id="profile-name" data-text="name"></h2>
+    <div class="roman" lang="en">Ai Uehara</div>
+    <div role="tablist" aria-labelledby="profile-name">
+      <button role="tab" id="tab-basics" aria-controls="basics" data-text="basics" aria-selected="true"></button>
+      <button role="tab" id="tab-life" aria-controls="life" data-text="life" aria-selected="false" tabindex="-1"></button>
+      <button role="tab" id="tab-journey" aria-controls="journey" data-text="journey" aria-selected="false" tabindex="-1"></button>
+    </div>
+    <section id="basics" role="tabpanel" aria-labelledby="tab-basics" tabindex="0">
+      <p data-text="bio"></p>
+      <dl>
+        <dt data-text="nickname"></dt><dd lang="ja">あいちん</dd>
+        <dt data-text="born"></dt><dd><time datetime="1992-11">1992年11月</time></dd>
+        <dt data-text="birthplace"></dt><dd data-text="place"></dd>
+        <dt data-text="sign"></dt><dd data-text="scorpio"></dd>
+        <dt data-text="roles"></dt><dd data-text="work"></dd>
+        <dt data-text="interests"></dt><dd data-text="likes"></dd>
+        <dt data-text="food"></dt><dd data-text="favorite"></dd>
+      </dl>
+    </section>
+    <section id="life" role="tabpanel" aria-labelledby="tab-life" tabindex="0" hidden>
+      <h3 data-text="swimTitle"></h3>
+      <p data-text="swimStory"></p>
+      <h3 data-text="saunaTitle"></h3>
+      <p data-text="saunaStory"></p>
+      <h3 data-text="salonTitle"></h3>
+      <p data-text="salonStory"></p>
+    </section>
+    <section id="journey" role="tabpanel" aria-labelledby="tab-journey" tabindex="0" hidden>
+      <ol>
+        <li><time>2011</time><span data-text="debut"></span></li>
+        <li><time>2016</time><span data-text="retirement"></span></li>
+        <li><time>2019</time><span data-text="channel"></span></li>
+        <li><time>2021</time><span data-text="award"></span></li>
+        <li><time>2022</time><span data-text="saunaEvent"></span></li>
+        <li><time>2026</time><span data-text="salonNews"></span></li>
+      </ol>
+    </section>
+  </dialog>
+</body>
+</html>
