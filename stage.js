@@ -347,14 +347,17 @@
     rings.set(item,ring);
     button.append(ring);
     if(item) setLoadState(item,'loading');
-    button.onclick = () => button.dataset.state === 'failed' ? preparePortrait(item) : select(item);
+    button.onclick = () => isFailed(button) ? preparePortrait(item) : select(item);
+  }
+  function isFailed(button) {
+    return button.dataset.state === 'failed';
   }
   function isReady(item) {
     return choices.get(item).dataset.state === 'ready';
   }
   function labelChoice(item,button) {
     const t = copy[lang], name = item ? item.titles[lang] : t.heart;
-    const suffix = button.disabled ? t.loading : button.dataset.state === 'failed' ? t.retryModel : '';
+    const suffix = button.disabled ? t.loading : isFailed(button) ? t.retryModel : '';
     button.setAttribute('aria-label',suffix ? name+' · '+suffix : name);
     rings.get(item).setAttribute('aria-label',name);
   }
@@ -365,23 +368,39 @@
     button.setAttribute('aria-busy',String(button.disabled));
     labelChoice(item,button);
   }
+  function loadFailed(item) {
+    setLoadState(item,'failed');
+    if (item === opening) updateNotice('missing');
+  }
+  async function revealAvatar(item,avatar) {
+    let timer;
+    try {
+      const timeout = new Promise((_,reject) => {timer=setTimeout(reject,30000)});
+      await Promise.race([avatar.decode(),timeout]);
+      setLoadState(item,'ready');
+      if (item === opening && !error) select(item);
+    } catch {
+      loadFailed(item);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   async function preparePortrait(item) {
     const button = choices.get(item);
     const avatar = button.querySelector('img');
-    if (button.dataset.state === 'failed') {
+    if (isFailed(button)) {
       setLoadState(item,'loading');
-      if (avatar.complete && !avatar.naturalWidth) avatar.src = avatar.src;
+      if (!avatar.naturalWidth) avatar.src = avatar.src;
     }
     preparePhoto(item);
     try {
-      await Promise.all([window.gaussianMorph.prepare(item), avatar.decode()]);
+      await window.gaussianMorph.prepare(item);
     } catch {
-      setLoadState(item,'failed');
-      if (item === opening) updateNotice('missing');
+      loadFailed(item);
       return;
     }
-    setLoadState(item,'ready');
-    if (item === opening && !error) select(item);
+    // Waiting for an icon must never occupy either model download slot.
+    void revealAvatar(item,avatar);
   }
   function startGallery() {
     const options = new URLSearchParams(location.search);
