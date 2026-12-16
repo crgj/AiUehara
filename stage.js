@@ -32,7 +32,7 @@
       salonNews:'5年間経営してきた美容サロンUPUの目黒への移転を発表。',
       dedication:'愛をこめて', name:'上原亜衣', view:'大きく見る', retry:'再読み込み', exit:'元に戻る',
       gallery:'ポートレートを選択', heart:'ハートに戻る',
-      loading:'モデルを読み込んでいます…', missing:'モデルを読み込めませんでした。もう一度お試しください。',
+      loading:'読み込み中', retryModel:'再試行', missing:'モデルを読み込めませんでした。もう一度お試しください。',
       language:'言語', music:'音楽', on:'オン', off:'オフ', track:'花びら · Hanabira', full:'全画面', shrink:'全画面を終了',
       controls:'表示の操作', pause:'一時停止', resume:'再生', reset:'視点を戻す',
       orbit:'ドラッグで回転', click:'クリックで散らす', tap:'タップで散らす', zoom:'ホイールで拡大・縮小', pinch:'ピンチでズーム',
@@ -65,7 +65,7 @@
       salonNews:'宣布将经营了五年的美容沙龙 UPU 迁往东京目黑。',
       dedication:'献上我的爱', name:'上原亚衣', view:'沉浸观赏', retry:'重新加载', exit:'退出沉浸观赏',
       gallery:'选择三维肖像', heart:'返回粒子心形',
-      loading:'正在加载模型…', missing:'模型加载失败，请重新选择。',
+      loading:'加载中', retryModel:'点击重试', missing:'模型加载失败，请重新选择。',
       language:'语言', music:'音乐', on:'开', off:'关', track:'花瓣 · Hanabira', full:'全屏', shrink:'退出全屏',
       controls:'观赏控制', pause:'暂停', resume:'继续播放', reset:'重置视角',
       orbit:'拖动旋转', click:'点击散开', tap:'轻点散开', zoom:'滚轮缩放', pinch:'双指缩放',
@@ -80,7 +80,8 @@
   let lang = 'ja';
   try { if (localStorage.getItem('ai.language') === 'zh-CN') lang = 'zh-CN'; } catch {}
   let selected = null, displayed = null, request = null, notice = '', error = '', dismissal;
-  const choices = new Map([[home,null]]);
+  const choices = new Map([[null,home]]);
+  let opening = null;
   const rings = new Map();
   const dwell = { heart:8000, portrait:12000 };
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -149,7 +150,12 @@
     currentRing.style.setProperty('--sweep',(ratio*360).toFixed(1)+'deg');
     const percent=String(Math.floor(ratio*100));
     if(currentRing.getAttribute('aria-valuenow')!==percent)currentRing.setAttribute('aria-valuenow',percent);
-    if(elapsed>=duration) select(selected ? null : portraits[nextIndex]);
+    if(elapsed<duration) return;
+    if(selected) return select(null);
+    for(let step=0;step<portraits.length;step++){
+      const next=portraits[(nextIndex+step)%portraits.length];
+      if(isReady(next)) return select(next);
+    }
   }
   // A gesture buys a full viewing interval. Never rotate away during a drag.
   canvas.addEventListener('pointerdown',event=>{
@@ -240,10 +246,8 @@
       body.style.setProperty('--tint',tint);
     }
     for (const [item,plate] of plates) plate.classList.toggle('current',item===caption);
-    for (const [button,item] of choices) {
-      const name=item ? item.titles[lang] : t.heart;
-      button.setAttribute('aria-label',name);
-      rings.get(item).setAttribute('aria-label',name);
+    for (const [item,button] of choices) {
+      labelChoice(item,button);
       button.setAttribute('aria-pressed',String(selected === item));
     }
     gallery.setAttribute('aria-label',t.gallery);
@@ -280,6 +284,8 @@
   }
   // Only the most recent selection can own the renderer, including during decode.
   async function select(item) {
+    if (item && !isReady(item)) return;
+    opening = null;
     toggleBeauty(false);
     if (selected === item) return restartClock();
     request?.abort();
@@ -295,19 +301,16 @@
     }
     request = new AbortController();
     const {signal} = request;
-    preparePhoto(item);
-    updateNotice('loading');
+    updateNotice('');
     try {
       await morph.select(item,signal);
-      if (!signal.aborted) updateNotice('');
     } catch {
       if (signal.aborted) return;
       await select(null);
       updateNotice('missing');
     }
   }
-  // Load a full frame only on demand. A late decode can only reveal its own
-  // plate, and a missing photograph leaves the tinted paper behind the SOG.
+  // A late photograph can only reveal its own plate.
   function preparePhoto(item) {
     if (plates.has(item)) return;
     const plate=document.createElement('div'), photo=new Image();
@@ -331,16 +334,73 @@
     image.draggable = false;
     button.append(image);
     gallery.append(button);
-    choices.set(button,item);
+    choices.set(item,button);
   }
-  for (const [button,item] of choices) {
+  for (const [item,button] of choices) {
+    // The heart and last portrait anchor the two ends of a shallow arc.
+    const row = (portraits.indexOf(item)+1) / Math.max(1,portraits.length);
+    button.style.setProperty('--inset',4*row*(1-row));
     const ring=document.createElement('span');
     ring.className='duration-ring';
     ring.setAttribute('role','progressbar');
     ring.setAttribute('aria-valuenow','0');
     rings.set(item,ring);
     button.append(ring);
-    button.onclick = () => select(item);
+    if(item) setLoadState(item,'loading');
+    button.onclick = () => button.dataset.state === 'failed' ? preparePortrait(item) : select(item);
+  }
+  function isReady(item) {
+    return choices.get(item).dataset.state === 'ready';
+  }
+  function labelChoice(item,button) {
+    const t = copy[lang], name = item ? item.titles[lang] : t.heart;
+    const suffix = button.disabled ? t.loading : button.dataset.state === 'failed' ? t.retryModel : '';
+    button.setAttribute('aria-label',suffix ? name+' · '+suffix : name);
+    rings.get(item).setAttribute('aria-label',name);
+  }
+  function setLoadState(item,state) {
+    const button = choices.get(item);
+    button.dataset.state = state;
+    button.disabled = state === 'loading';
+    button.setAttribute('aria-busy',String(button.disabled));
+    labelChoice(item,button);
+  }
+  async function preparePortrait(item) {
+    const button = choices.get(item);
+    const avatar = button.querySelector('img');
+    if (button.dataset.state === 'failed') {
+      setLoadState(item,'loading');
+      if (avatar.complete && !avatar.naturalWidth) avatar.src = avatar.src;
+    }
+    preparePhoto(item);
+    try {
+      await Promise.all([window.gaussianMorph.prepare(item), avatar.decode()]);
+    } catch {
+      setLoadState(item,'failed');
+      if (item === opening) updateNotice('missing');
+      return;
+    }
+    setLoadState(item,'ready');
+    if (item === opening && !error) select(item);
+  }
+  function startGallery() {
+    const options = new URLSearchParams(location.search);
+    const first = portraits.find(item => item.key === options.get('look')) || portraits[0];
+    if (!first) return;
+    if (!options.has('reference')) {
+      opening = first;
+      if (!body.classList.contains('paused')) pause.click();
+    }
+    // Start the opening look first. A second lane can still make progress
+    // when an individual response is slow.
+    const queue = [first,...portraits.filter(item => item !== first)];
+    async function loadNext() {
+      while (queue.length && !error) {
+        await preparePortrait(queue.shift());
+      }
+    }
+    loadNext();
+    loadNext();
   }
   // The thumbnail follows the request. The spread follows the renderer, even
   // if another model is requested during the outgoing flight.
@@ -410,6 +470,7 @@
     canvas.setAttribute('aria-busy','false');
     for (const button of [pause, $('.reset-view'), $('#enter')]) button.disabled = false;
     setTimeout(() => { if (body.classList.contains('ready')) startup.hidden = true; },530);
+    startGallery();
   },{once:true});
   canvas.addEventListener('scene-error', () => fail('webgl'));
   canvas.addEventListener('webglcontextlost', () => fail('lost'));

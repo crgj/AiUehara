@@ -124,7 +124,7 @@
       const rect=b.getBoundingClientRect();
       scatter(rect.x+rect.width/2,rect.y+rect.height/2,n,rect.width*1.4);
     }
-    b.addEventListener('pointerenter',()=>flash(13));
+    b.addEventListener('pointerenter',()=>{if(!b.disabled)flash(13)});
     b.addEventListener('click',()=>flash(26));
     b.addEventListener('pointermove',e=>{
       const rect=b.getBoundingClientRect();
