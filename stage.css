@@ -194,10 +194,14 @@ h2 { font-weight:400 }
   .sound { font-size:12px; gap:7px }
   .title { bottom:max(12dvh,calc(var(--bottom) + 52px)) }
   #portraits {
-    --bend:0px; --size:min(11vw,5.9dvh,65px); top:57%; right:50%; flex-direction:row; gap:min(2.8vw,22px);
+    --size:min(11vw,5.9dvh,65px); --bend:calc(var(--size) * .48);
+    top:57%; right:50%; flex-direction:row; gap:min(2.8vw,22px);
   }
   #heart { order:-2 }
-  #portraits button { --rim:5px }
+  #portraits button {
+    --rim:5px; right:auto;
+    top:calc(var(--bend) * (var(--inset,0) - .5));
+  }
   #portraits button:enabled:hover { transform:translateY(-12%) scale(1.1) }
   #portraits button::before { display:none }
   #notice { top:12dvh; font-size:12px; width:max-content; max-width:90vw }
